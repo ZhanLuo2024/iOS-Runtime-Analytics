@@ -1,65 +1,122 @@
 # DggStatisticsSDK
 
-A lightweight, high-performance analytics SDK for iOS designed for event tracking and user behavior analysis. Built with Objective-C, it leverages the power of the Objective-C Runtime to provide seamless integration and reliable data collection.
+> **TL;DR:** A lightweight analytics SDK for iOS with auto-tracking 
+> via Objective-C Runtime method swizzling. Features offline event 
+> buffering, batched uploads, and zero manual instrumentation for 
+> view controller lifecycle events.
 
-## 🚀 Key Features
+## Context
 
-*   **AOP-Based Auto-Tracking:** Utilizes **Method Swizzling** (Aspect-Oriented Programming) to automatically capture `UIViewController` life-cycle events and page views without manual instrumentation.
-*   **Flexible Event Tracking:** Supports custom event tracking with rich properties, including timing events (`trackTimerStart`, `trackTimerEnd`) for precise duration measurements.
-*   **Data Reliability & Persistence:** Features a robust buffering mechanism. Events are cached in a **local database** (SQLite/CoreData) to prevent data loss during network outages or app crashes.
-*   **Intelligent Upload Strategy:** Configurable `flushBulkSize` to batch upload events, optimizing for battery life and network efficiency.
-*   **Persistent Identity:** Integrates with **iOS Keychain** to maintain consistent device identifiers across app reinstalls.
-*   **Exception Handling:** Includes a built-in crash reporting module to track application stability.
+This SDK was developed during a gradual Swift migration at a previous 
+company, where the iOS team was transitioning from a predominantly 
+Objective-C codebase. Objective-C was deliberately chosen for this 
+module because:
 
-## 🛠 Architecture
+1. **Team maintainability** — At the time, the majority of iOS engineers 
+   on the team were more familiar with Objective-C; building the 
+   analytics layer in OC ensured the entire team could own and extend it
+2. **Runtime introspection** — The AOP-based auto-tracking relies heavily 
+   on Method Swizzling and `NSObject` category extensions, which are 
+   more idiomatic in Objective-C
+3. **Interoperability** — The SDK is fully callable from Swift projects, 
+   supporting the mixed-language codebases typical of migration periods
 
-The SDK is designed with a modular architecture:
-*   **Core:** `DggAnalyticsSDK` (Singleton) manages the main lifecycle and public APIs.
-*   **Data Persistence:** `DggAnalyticsDataBase` handles disk-based event queuing.
-*   **Networking:** `DggAnalyticsNetWork` manages asynchronous batch uploads.
-*   **Metaprogramming:** `NSObject+DggSwizzler` provides the foundation for automatic event interception.
+## Why This SDK
 
-## 📦 Installation
+Commercial analytics SDKs (Mixpanel, Firebase Analytics) are 
+feature-rich but opinionated and heavyweight. This SDK was built 
+for scenarios requiring:
+
+- **Full control over the event pipeline** — custom server endpoints, 
+  schema, and batching policy
+- **Minimal footprint** — no external dependencies beyond Apple 
+  system frameworks
+- **Transparent instrumentation** — auto-tracking via swizzling 
+  without requiring SDK-specific base classes
+
+## Key Features
+
+- **Auto-tracking via AOP** — Method Swizzling automatically captures 
+  `UIViewController` lifecycle events and page views without manual 
+  instrumentation
+- **Custom event tracking** — Supports rich property dictionaries and 
+  timed events (`trackTimerStart` / `trackTimerEnd`) for duration 
+  measurements
+- **Offline buffering** — Events persist to local storage 
+  (SQLite / CoreData) to prevent data loss during network outages 
+  or app crashes
+- **Batched uploads** — Configurable `flushBulkSize` batches events 
+  for battery and network efficiency
+- **Persistent identity** — iOS Keychain integration maintains 
+  consistent device identifiers across app reinstalls
+- **Crash reporting** — Built-in exception handling for app stability 
+  tracking
+
+## Architecture
+
+Modular design with clear separation of concerns:
+
+- **Core** — `DggAnalyticsSDK` (singleton) manages lifecycle and public APIs
+- **Persistence** — `DggAnalyticsDataBase` handles disk-based event queuing
+- **Networking** — `DggAnalyticsNetWork` manages asynchronous batch uploads
+- **Metaprogramming** — `NSObject+DggSwizzler` provides the foundation 
+  for automatic event interception
+
+## Installation
 
 ### Manual
-1. Clone the repository.
-2. Drag the `DggStatisticsSDK` folder into your Xcode project.
-3. Ensure you link the following frameworks:
-    * `Foundation.framework`
-    * `UIKit.framework`
-    * `Security.framework`
-    * `CoreTelephony.framework`
 
-## 💻 Usage
+1. Clone the repository
+2. Drag the `DggStatisticsSDK` folder into your Xcode project
+3. Link the following frameworks:
+   - `Foundation.framework`
+   - `UIKit.framework`
+   - `Security.framework`
+   - `CoreTelephony.framework`
+
+## Usage
 
 ### Initialization
-Initialize the SDK in your `AppDelegate`:
 
-```objective-c
+Initialize in `AppDelegate`:
+
+```objc
 #import "DggAnalyticsSDK.h"
 
-- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
-    [DggAnalyticsSDK startWithServerURL:@"https://your-analytics-server.com/api"];
-    [DggAnalyticsSDK sharedInstance].appName = @"MyAwesomeApp";
+- (BOOL)application:(UIApplication *)application 
+    didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    [DggAnalyticsSDK startWithServerURL:@"https://your-server.com/api"];
+    [DggAnalyticsSDK sharedInstance].appName = @"MyApp";
     return YES;
 }
 ```
 
 ### Event Tracking
-```objective-c
-// Simple Event
-[[DggAnalyticsSDK sharedInstance] track:@"button_click" properties:@{@"button_id": @"login"}];
 
-// Timed Event
+```objc
+// Simple event
+[[DggAnalyticsSDK sharedInstance] track:@"button_click" 
+                             properties:@{@"button_id": @"login"}];
+
+// Timed event
 [[DggAnalyticsSDK sharedInstance] trackTimerStart:@"video_play"];
 // ... later ...
-[[DggAnalyticsSDK sharedInstance] trackTimerEnd:@"video_play" properties:@{@"video_id": @"123"}];
+[[DggAnalyticsSDK sharedInstance] trackTimerEnd:@"video_play" 
+                                     properties:@{@"video_id": @"123"}];
 ```
 
 ### User Identification
-```objective-c
+
+```objc
 [[DggAnalyticsSDK sharedInstance] login:@"user_123456"];
 ```
 
-## ⚖️ License
-This project is available under the MIT license.
+## Known Limitations
+
+- Single-endpoint only; multi-destination event routing not supported
+- Event schema is dictionary-based rather than type-safe
+- Manual installation only (no SPM / CocoaPods support at this time)
+
+## License
+
+MIT
